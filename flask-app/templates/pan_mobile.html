@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}PAN to Mobile{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h5 class="card-title mb-4">PAN -> Mobile Search</h5>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="pan" class="form-label">PAN Number</label>
+                <input type="text" class="form-control" id="pan" placeholder="Enter PAN (e.g. ABCDE1234F)">
+            </div>
+            <div class="col-md-4">
+                <label for="checkId" class="form-label">Check ID</label>
+                <input type="text" class="form-control" id="checkId" value="CHECK-{{ (range(1000, 9999) | random) }}"
+                    readonly>
+            </div>
+            <div class="col-md-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="consentCheck">
+                    <label class="form-check-label text-muted" for="consentCheck">
+                        By proceeding, I acknowledge that we have been granted explicit consent by the user to perform
+                        this check on their behalf.
+                    </label>
+                </div>
+            </div>
+            <div class="col-md-12">
+                <button type="button" id="searchBtn" class="btn btn-primary" disabled>
+                    <i class="fas fa-search me-1"></i> Search
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="resultSection" class="d-none">
+    <h5 class="mb-3 text-primary">Linked Details</h5>
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6 mb-3"><strong>PAN:</strong> <span id="resPan"></span></div>
+                <div class="col-md-6 mb-3"><strong>Full Name:</strong> <span id="resName"></span></div>
+                <div class="col-md-6 mb-3"><strong>DOB:</strong> <span id="resDob"></span></div>
+            </div>
+            <hr>
+            <h6 class="text-success"><i class="fas fa-link me-2"></i>Linked Mobile Numbers</h6>
+            <ul class="list-group mt-3" id="mobileList">
+                <!-- Injected -->
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div id="errorAlert" class="alert alert-danger mt-3 d-none"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('consentCheck').addEventListener('change', function () {
+        document.getElementById('searchBtn').disabled = !this.checked;
+    });
+
+    document.getElementById('searchBtn').addEventListener('click', async function () {
+        const pan = document.getElementById('pan').value;
+        const checkId = document.getElementById('checkId').value;
+        const consent = document.getElementById('consentCheck').checked;
+        const btn = this;
+
+        if (!pan || pan.length !== 10) {
+            alert("Please enter a valid PAN");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Searching...';
+        document.getElementById('resultSection').classList.add('d-none');
+        document.getElementById('errorAlert').classList.add('d-none');
+
+        try {
+            const response = await axios.post('/proxy/pan/mobile', {
+                pan: pan,
+                check_id: checkId,
+                consent: consent
+            });
+
+            const data = response.data;
+            document.getElementById('resPan').textContent = data.pan;
+            document.getElementById('resName').textContent = data.full_name || '-';
+
+            // Handle DOB - could be string or object
+            let dobDisplay = '-';
+            if (data.dob) {
+                if (typeof data.dob === 'string') {
+                    dobDisplay = data.dob.split('T')[0];
+                } else if (data.dob.Valid) {
+                    dobDisplay = data.dob.Time.split('T')[0];
+                }
+            }
+            document.getElementById('resDob').textContent = dobDisplay;
+
+            const list = document.getElementById('mobileList');
+            list.innerHTML = '';
+            if (data.linked_mobile) {
+                // Assuming currently 1, but UI prepared for list
+                let mobiles = [data.linked_mobile];
+                mobiles.forEach(m => {
+                    list.innerHTML += `<li class="list-group-item list-group-item-action">${m} <span class="badge bg-success float-end">Mapped</span></li>`;
+                });
+            } else {
+                list.innerHTML = `<li class="list-group-item text-muted">No mobile numbers linked</li>`;
+            }
+
+            document.getElementById('resultSection').classList.remove('d-none');
+
+        } catch (error) {
+            console.error(error);
+            const msg = error.response?.data?.error || "An error occurred during search.";
+            document.getElementById('errorAlert').textContent = msg;
+            document.getElementById('errorAlert').classList.remove('d-none');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-search me-1"></i> Search';
+        }
+    });
+</script>
+{% endblock %}

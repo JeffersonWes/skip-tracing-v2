@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KYCKART Portal Clone</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .sidebar {
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            background-color: #fff;
+            border-right: 1px solid #dee2e6;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+        }
+
+        .nav-link {
+            color: #333;
+            font-weight: 500;
+            padding: 10px 15px;
+        }
+
+        .nav-link:hover {
+            background-color: #f1f3f5;
+            color: #007bff;
+        }
+
+        .nav-link.active {
+            background-color: #e9ecef;
+            color: #007bff;
+            border-left: 3px solid #007bff;
+        }
+
+        .nav-group-label {
+            padding: 10px 15px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: #6c757d;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .header {
+            background-color: #fff;
+            border-bottom: 1px solid #dee2e6;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 900;
+        }
+
+        .kyc-logo {
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: #004085;
+        }
+
+        .disclaimer {
+            font-size: 0.8rem;
+            color: #856404;
+            background-color: #fff3cd;
+            border: 1px solid #ffeeba;
+            padding: 10px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    <div class="sidebar d-flex flex-column p-3">
+        <a href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-decoration-none">
+            <span class="kyc-logo">KYCKART</span>
+        </a>
+        <hr>
+        <ul class="nav nav-pills flex-column mb-auto">
+            <li class="nav-group-label">Mobile Checks</li>
+            <li><a href="/mobile/lpg" class="nav-link {% if request.path == '/mobile/lpg' %}active{% endif %}"><i
+                        class="fas fa-gas-pump me-2"></i> Mobile to LPG</a></li>
+            <li><a href="/mobile/address"
+                    class="nav-link {% if request.path == '/mobile/address' %}active{% endif %}"><i
+                        class="fas fa-map-marker-alt me-2"></i> Mobile to Address (Cache)</a></li>
+            <li><a href="/mobile/upi" class="nav-link {% if request.path == '/mobile/upi' %}active{% endif %}"><i
+                        class="fas fa-university me-2"></i> Mobile to UPI/Bank</a></li>
+
+            <li class="nav-group-label">Credit Prefill Checks</li>
+            <li><a href="/mobile/prefill"
+                    class="nav-link {% if request.path == '/mobile/prefill' %}active{% endif %}"><i
+                        class="fas fa-credit-card me-2"></i> Mobile to Prefill Pro</a></li>
+
+            <li class="nav-group-label">Employment Checks</li>
+            <li><a href="/mobile/employment"
+                    class="nav-link {% if request.path == '/mobile/employment' %}active{% endif %}"><i
+                        class="fas fa-briefcase me-2"></i> Employment Search</a></li>
+
+            <li class="nav-group-label">Other Checks</li>
+            <li><a href="/pan/mobile" class="nav-link {% if request.path == '/pan/mobile' %}active{% endif %}"><i
+                        class="fas fa-id-card me-2"></i> PAN to Mobile</a></li>
+
+            <li class="nav-group-label">Admin</li>
+            <li><a href="/admin/users" class="nav-link {% if request.path.startswith('/admin') %}active{% endif %}"><i
+                        class="fas fa-users-cog me-2"></i> User Management</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="header mb-4">
+            <h5>{% block title %}Dashboard{% endblock %}</h5>
+            <div class="user-info">
+                <i class="fas fa-user-circle"></i> Demo User
+            </div>
+        </div>
+
+        {% block content %}{% endblock %}
+
+        <div class="disclaimer mt-4">
+            <i class="fas fa-exclamation-triangle"></i> <strong>Disclaimer:</strong> The information is provided
+            "AS-IS". Users are responsible for using all Personally Identifiable Information (PII) lawfully with proper
+            consent.
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

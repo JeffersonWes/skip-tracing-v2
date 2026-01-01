@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Mobile to Prefill Lookup Pro{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h5 class="card-title mb-4">Credit Prefill Checks</h5>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="mobile" class="form-label">Mobile Number *</label>
+                <input type="text" class="form-control" id="mobile" placeholder="Enter 10 digit mobile">
+            </div>
+            <div class="col-md-3">
+                <label for="fname" class="form-label">First Name *</label>
+                <input type="text" class="form-control" id="fname">
+            </div>
+            <div class="col-md-3">
+                <label for="lname" class="form-label">Last Name (Optional)</label>
+                <input type="text" class="form-control" id="lname">
+            </div>
+            <div class="col-md-3">
+                <label for="checkId" class="form-label">Check ID</label>
+                <input type="text" class="form-control" id="checkId" value="CHECK-{{ (range(1000, 9999) | random) }}"
+                    readonly>
+            </div>
+            <div class="col-md-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="consentCheck">
+                    <label class="form-check-label text-muted" for="consentCheck">
+                        By proceeding, I acknowledge that we have been granted explicit consent by the user to perform
+                        this check on their behalf.
+                    </label>
+                </div>
+            </div>
+            <div class="col-md-12">
+                <button type="button" id="searchBtn" class="btn btn-primary" disabled>
+                    <i class="fas fa-search me-1"></i> Search
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="resultSection" class="d-none">
+    <h5 class="mb-3 text-primary">Personal Details</h5>
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row" id="personalDetails">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <h5 class="mb-3 text-primary">Official Documents</h5>
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4"><strong>PAN:</strong> <span id="docPan"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <h5 class="mb-3 text-primary">Alternate Mobile Numbers</h5>
+            <div class="card shadow-sm mb-4">
+                <ul class="list-group list-group-flush" id="altMobiles"></ul>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <h5 class="mb-3 text-primary">Alternate Emails</h5>
+            <div class="card shadow-sm mb-4">
+                <ul class="list-group list-group-flush" id="altEmails"></ul>
+            </div>
+        </div>
+    </div>
+
+    <h5 class="mb-3 text-primary">Addresses</h5>
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>No</th>
+                        <th>Address</th>
+                        <th>City</th>
+                        <th>State</th>
+                        <th>Pincode</th>
+                        <th>Reported Date</th>
+                    </tr>
+                </thead>
+                <tbody id="addressTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="errorAlert" class="alert alert-danger mt-3 d-none"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('consentCheck').addEventListener('change', function () {
+        document.getElementById('searchBtn').disabled = !this.checked;
+    });
+
+    document.getElementById('searchBtn').addEventListener('click', async function () {
+        const mobile = document.getElementById('mobile').value;
+        const fname = document.getElementById('fname').value;
+        const lname = document.getElementById('lname').value;
+        const checkId = document.getElementById('checkId').value;
+        const consent = document.getElementById('consentCheck').checked;
+        const btn = this;
+
+        if (!mobile || !fname) {
+            alert("Mobile and First Name are mandatory");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Searching...';
+        document.getElementById('resultSection').classList.add('d-none');
+        document.getElementById('errorAlert').classList.add('d-none');
+
+        try {
+            const response = await axios.post('/proxy/mobile/prefill', {
+                mobile: mobile,
+                first_name: fname,
+                last_name: lname,
+                check_id: checkId,
+                consent: consent
+            });
+
+            const data = response.data;
+            const p = data.profile || {};
+            const addrs = data.addresses || [];
+
+            // Personal Details
+            document.getElementById('personalDetails').innerHTML = `
+                <div class="col-md-4 mb-2"><strong>Mobile No:</strong> ${p.mobile || '-'}</div>
+                <div class="col-md-4 mb-2"><strong>Full Name:</strong> ${p.first_name || ''} ${p.last_name || ''}</div>
+                <div class="col-md-4 mb-2"><strong>Gender:</strong> ${p.gender || '-'}</div>
+                <div class="col-md-4 mb-2"><strong>DOB:</strong> ${p.dob ? (typeof p.dob === 'string' ? p.dob.split('T')[0] : (p.dob.Valid ? p.dob.Time.split('T')[0] : '-')) : '-'}</div>
+                <div class="col-md-4 mb-2"><strong>Email:</strong> ${p.email || '-'}</div>
+                <div class="col-md-4 mb-2"><strong>Credit Score:</strong> ${p.credit_score || '-'}</div>
+            `;
+
+            // Docs
+            document.getElementById('docPan').textContent = p.pan || '-';
+
+            // Lists - parse JSON strings if needed
+            let altM = [];
+            if (p.alternate_mobiles) {
+                try { altM = JSON.parse(p.alternate_mobiles); } catch (e) { altM = []; }
+            }
+            document.getElementById('altMobiles').innerHTML = altM.length > 0
+                ? altM.map(m => `<li class="list-group-item">${m}</li>`).join('')
+                : '<li class="list-group-item text-muted">None</li>';
+
+            let altE = [];
+            if (p.alternate_emails) {
+                try { altE = JSON.parse(p.alternate_emails); } catch (e) { altE = []; }
+            }
+            document.getElementById('altEmails').innerHTML = altE.length > 0
+                ? altE.map(e => `<li class="list-group-item">${e}</li>`).join('')
+                : '<li class="list-group-item text-muted">None</li>';
+
+            // Addresses with proper date handling
+            const tbody = document.getElementById('addressTableBody');
+            tbody.innerHTML = '';
+            addrs.forEach((a, idx) => {
+                let reportedDate = '-';
+                if (a.reported_date) {
+                    if (typeof a.reported_date === 'string') {
+                        reportedDate = a.reported_date.split('T')[0];
+                    } else if (a.reported_date.Valid) {
+                        reportedDate = a.reported_date.Time.split('T')[0];
+                    }
+                }
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td>${a.address || '-'}</td>
+                        <td>${a.city || '-'}</td>
+                        <td>${a.state || '-'}</td>
+                        <td>${a.pincode || '-'}</td>
+                        <td>${reportedDate}</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('resultSection').classList.remove('d-none');
+
+        } catch (error) {
+            console.error(error);
+            const msg = error.response?.data?.error || "An error occurred during search.";
+            document.getElementById('errorAlert').textContent = msg;
+            document.getElementById('errorAlert').classList.remove('d-none');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-search me-1"></i> Search';
+        }
+    });
+</script>
+{% endblock %}

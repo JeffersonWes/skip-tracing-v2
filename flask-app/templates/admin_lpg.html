@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Manage LPG Data{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>LPG Data Management</h4>
+    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+        <i class="fas fa-plus me-1"></i> Add New Record
+    </button>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Mobile</th>
+                        <th>Name</th>
+                        <th>Provider</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="adminTableBody">
+                    <!-- Loaded by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Dummy LPG Record</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Mobile</label>
+                            <input type="text" class="form-control" name="mobile" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Name</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Address</label>
+                            <input type="text" class="form-control" name="address">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Provider</label>
+                            <select class="form-select" name="provider">
+                                <option>Indane</option>
+                                <option>HP Gas</option>
+                                <option>Bharat Gas</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" name="status">
+                                <option>Active</option>
+                                <option>Inactive</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Connection Type</label>
+                            <select class="form-select" name="connection_type">
+                                <option>Double Bottle</option>
+                                <option>Single Bottle</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Distributor Name</label>
+                            <input type="text" class="form-control" name="distributor_name">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Distributor Code</label>
+                            <input type="text" class="form-control" name="distributor_code">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="saveBtn">Save Record</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function loadData() {
+        try {
+            const resp = await axios.get('/proxy/admin/lpg');
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = '';
+            resp.data.forEach(item => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${item.id}</td>
+                        <td>${item.mobile}</td>
+                        <td>${item.name}</td>
+                        <td>${item.provider}</td>
+                        <td><span class="badge bg-${item.status === 'Active' ? 'success' : 'secondary'}">${item.status}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary"><i class="fas fa-edit"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        } catch (e) {
+            console.error(e);
+            alert("Failed to load data");
+        }
+    }
+
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+        const form = document.getElementById('addForm');
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+
+        try {
+            await axios.post('/proxy/admin/lpg', data);
+            bootstrap.Modal.getInstance(document.getElementById('addModal')).hide();
+            form.reset();
+            loadData();
+        } catch (e) {
+            alert("Failed to save record");
+        }
+    });
+
+    loadData();
+</script>
+{% endblock %}
