@@ -61,6 +61,8 @@ func main() {
 		var mobile, pan string
 		if m, ok := req["mobile"].(string); ok {
 			mobile = common.NormalizeMobile(m)
+		} else if m, ok := req["mobile"].(float64); ok {
+			mobile = common.NormalizeMobile(fmt.Sprintf("%.0f", m))
 		}
 		if p, ok := req["pan"].(string); ok {
 			pan = strings.ToUpper(strings.TrimSpace(p))
@@ -166,13 +168,21 @@ func searchPrefill(mobile string) (interface{}, error) {
 
 	// Get credit profile data
 	var creditScore interface{}
-	var altMobiles, altEmails []byte
+	var altMobilesBytes, altEmailsBytes []byte
 	db.DB.QueryRow(`SELECT credit_score, alternate_mobiles, alternate_emails FROM data_mobile_profiles WHERE user_id = $1`, userID).
-		Scan(&creditScore, &altMobiles, &altEmails)
+		Scan(&creditScore, &altMobilesBytes, &altEmailsBytes)
+
+	var altMobiles, altEmails string
+	if len(altMobilesBytes) > 0 {
+		_ = json.Unmarshal(altMobilesBytes, &altMobiles)
+	}
+	if len(altEmailsBytes) > 0 {
+		_ = json.Unmarshal(altEmailsBytes, &altEmails)
+	}
 
 	result["profile"] = map[string]interface{}{
 		"mobile": mobile, "first_name": firstName, "last_name": lastName, "pan": pan, "email": email, "gender": gender, "dob": dob,
-		"credit_score": creditScore, "alternate_mobiles": string(altMobiles), "alternate_emails": string(altEmails),
+		"credit_score": creditScore, "alternate_mobiles": altMobiles, "alternate_emails": altEmails,
 	}
 
 	// Get addresses with reported_date

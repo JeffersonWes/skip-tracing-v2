@@ -151,9 +151,23 @@
             document.getElementById('docPan').textContent = p.pan || '-';
 
             // Lists - parse JSON strings if needed
+            // Lists - handle JSON array or comma-separated string
             let altM = [];
             if (p.alternate_mobiles) {
-                try { altM = JSON.parse(p.alternate_mobiles); } catch (e) { altM = []; }
+                if (typeof p.alternate_mobiles === 'string' && !p.alternate_mobiles.trim().startsWith('[')) {
+                    altM = p.alternate_mobiles.split(',').map(s => s.trim());
+                } else {
+                    try { altM = JSON.parse(p.alternate_mobiles); } catch (e) {
+                         // If parse fails, check if it's a simple string that wasn't caught
+                         altM = typeof p.alternate_mobiles === 'string' ? [p.alternate_mobiles] : [];
+                    }
+                }
+                // Ensure it's an array for mapping
+                if (!Array.isArray(altM) && typeof altM === 'string') {
+                    altM = altM.split(',').map(s => s.trim());
+                } else if (!Array.isArray(altM)) {
+                    altM = [];
+                }
             }
             document.getElementById('altMobiles').innerHTML = altM.length > 0
                 ? altM.map(m => `<li class="list-group-item">${m}</li>`).join('')
@@ -161,7 +175,18 @@
 
             let altE = [];
             if (p.alternate_emails) {
-                try { altE = JSON.parse(p.alternate_emails); } catch (e) { altE = []; }
+                if (typeof p.alternate_emails === 'string' && !p.alternate_emails.trim().startsWith('[')) {
+                    altE = p.alternate_emails.split(',').map(s => s.trim());
+                } else {
+                    try { altE = JSON.parse(p.alternate_emails); } catch (e) {
+                        altE = typeof p.alternate_emails === 'string' ? [p.alternate_emails] : [];
+                    }
+                }
+                if (!Array.isArray(altE) && typeof altE === 'string') {
+                    altE = altE.split(',').map(s => s.trim());
+                } else if (!Array.isArray(altE)) {
+                    altE = [];
+                }
             }
             document.getElementById('altEmails').innerHTML = altE.length > 0
                 ? altE.map(e => `<li class="list-group-item">${e}</li>`).join('')
