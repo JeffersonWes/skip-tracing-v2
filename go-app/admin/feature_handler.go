@@ -170,6 +170,11 @@ func updateFeatureData(w http.ResponseWriter, r *http.Request, userID int, featu
 	case "pan":
 		query = `UPDATE data_pan_profiles SET pan=$1, full_name=$2, dob=$3 WHERE id=$4 AND user_id=$5`
 		args = []interface{}{req["pan"], req["full_name"], req["dob"], recordID, userID}
+	case "credit":
+		altMobiles, _ := json.Marshal(req["alternate_mobiles"])
+		altEmails, _ := json.Marshal(req["alternate_emails"])
+		query = `UPDATE data_mobile_profiles SET credit_score=$1, alternate_mobiles=$2, alternate_emails=$3 WHERE id=$4 AND user_id=$5`
+		args = []interface{}{req["credit_score"], string(altMobiles), string(altEmails), recordID, userID}
 	default:
 		http.Error(w, "Unknown feature or update not supported", http.StatusNotFound)
 		return
@@ -205,6 +210,8 @@ func deleteFeatureData(w http.ResponseWriter, r *http.Request, userID int, featu
 		query = "DELETE FROM data_addresses WHERE id=$1 AND user_id=$2"
 	case "pan":
 		query = "DELETE FROM data_pan_profiles WHERE id=$1 AND user_id=$2"
+	case "credit":
+		query = "DELETE FROM data_mobile_profiles WHERE id=$1 AND user_id=$2"
 	default:
 		http.Error(w, "Unknown feature", http.StatusNotFound)
 		return
@@ -256,9 +263,18 @@ func scanFeatureRows(rows interface {
 		case "credit":
 			var id int
 			var score interface{}
-			var altMobiles, altEmails []byte
-			rows.Scan(&id, &score, &altMobiles, &altEmails)
-			result = map[string]interface{}{"id": id, "credit_score": score, "alternate_mobiles": string(altMobiles), "alternate_emails": string(altEmails)}
+			var altMobilesBytes, altEmailsBytes []byte
+			rows.Scan(&id, &score, &altMobilesBytes, &altEmailsBytes)
+
+			var altMobiles, altEmails string
+			if len(altMobilesBytes) > 0 {
+				_ = json.Unmarshal(altMobilesBytes, &altMobiles)
+			}
+			if len(altEmailsBytes) > 0 {
+				_ = json.Unmarshal(altEmailsBytes, &altEmails)
+			}
+
+			result = map[string]interface{}{"id": id, "credit_score": score, "alternate_mobiles": altMobiles, "alternate_emails": altEmails}
 		}
 		results = append(results, result)
 	}
