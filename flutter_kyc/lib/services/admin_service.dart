@@ -31,13 +31,22 @@ class AdminService {
   /// 
   /// Flask equivalent: POST /proxy/admin/users
   /// Go endpoint: POST /api/admin/users
-  Future<User> createUser(User user) async {
+  Future<User?> createUser(User user) async {
     final response = await _client.post(
       '/admin/users',
       data: user.toJson(),
     );
     
-    return User.fromJson(response as Map<String, dynamic>);
+    // Parse the response if possible, but don't fail if parsing fails
+    // (the user was already created at this point)
+    try {
+      if (response is Map<String, dynamic>) {
+        return User.fromJson(response);
+      }
+    } catch (_) {
+      // Response parsing failed but user was created
+    }
+    return null;
   }
   
   /// Get a single user by ID.

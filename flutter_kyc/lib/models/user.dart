@@ -1,5 +1,5 @@
 /// User model representing a user in the KYC system.
-/// 
+///
 /// Corresponds to the Flask admin_users.html and Go User struct.
 /// Used in admin screens for user management.
 class User {
@@ -44,27 +44,22 @@ class User {
     );
   }
 
+  /// Converts to JSON format expected by Go backend.
+  /// Uses wrapper format for sql.NullString/NullTime fields.
   Map<String, dynamic> toJson() {
     return {
       'mobile': mobile,
-      'first_name': firstName != null 
-          ? {'String': firstName, 'Valid': true} 
-          : {'String': '', 'Valid': false},
-      'last_name': lastName != null 
-          ? {'String': lastName, 'Valid': true} 
-          : {'String': '', 'Valid': false},
-      'pan': pan != null 
-          ? {'String': pan, 'Valid': true} 
-          : {'String': '', 'Valid': false},
-      'email': email != null 
-          ? {'String': email, 'Valid': true} 
-          : {'String': '', 'Valid': false},
-      'gender': gender != null 
-          ? {'String': gender, 'Valid': true} 
-          : {'String': '', 'Valid': false},
-      'dob': dob != null 
-          ? {'Time': dob!.toIso8601String(), 'Valid': true} 
-          : {'Time': null, 'Valid': false},
+      'first_name': {'String': firstName ?? '', 'Valid': firstName != null},
+      'last_name': {'String': lastName ?? '', 'Valid': lastName != null},
+      'pan': {'String': pan ?? '', 'Valid': pan != null},
+      'email': {'String': email ?? '', 'Valid': email != null},
+      'gender': {'String': gender ?? '', 'Valid': gender != null},
+      'dob': {
+        'Time': dob != null
+            ? '${dob!.toIso8601String().split('T').first}T00:00:00Z'
+            : null,
+        'Valid': dob != null,
+      },
     };
   }
 
