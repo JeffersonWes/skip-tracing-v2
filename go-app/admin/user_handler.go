@@ -47,7 +47,7 @@ func HandleUserDetail(w http.ResponseWriter, r *http.Request) {
 }
 
 func listUsers(w http.ResponseWriter, r *http.Request) {
-	rows, err := db.DB.Query("SELECT id, mobile, pan, first_name, last_name, created_at FROM users ORDER BY created_at DESC")
+	rows, err := db.DB.Query("SELECT id, mobile, pan, first_name, last_name, dob, email, gender, created_at FROM users ORDER BY created_at DESC")
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -57,7 +57,7 @@ func listUsers(w http.ResponseWriter, r *http.Request) {
 	var users []db.User
 	for rows.Next() {
 		var u db.User
-		if err := rows.Scan(&u.ID, &u.Mobile, &u.PAN, &u.FirstName, &u.LastName, &u.CreatedAt); err != nil {
+		if err := rows.Scan(&u.ID, &u.Mobile, &u.PAN, &u.FirstName, &u.LastName, &u.DOB, &u.Email, &u.Gender, &u.CreatedAt); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}

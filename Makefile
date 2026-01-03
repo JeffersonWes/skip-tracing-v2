@@ -69,7 +69,7 @@ fmt: ## Format Go code
 
 docker: ## Build Docker image for the Go backend
 	@echo "$(GREEN)Building Docker image...$(NC)"
-	docker build -t $(APP_NAME)-backend $(GO_DIR)
+	docker build --no-cache -t $(APP_NAME)-backend $(GO_DIR)
 
 up: ## Start all services with docker-compose
 	@echo "$(GREEN)Starting services...$(NC)"
