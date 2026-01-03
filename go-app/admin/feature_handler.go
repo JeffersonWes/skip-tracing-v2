@@ -129,6 +129,10 @@ func addFeatureData(w http.ResponseWriter, r *http.Request, userID int, feature 
 
 	_, err := db.DB.Exec(query, args...)
 	if err != nil {
+		if strings.Contains(err.Error(), "duplicate key") {
+			http.Error(w, "Record already exists (duplicate key)", http.StatusConflict)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -163,6 +167,9 @@ func updateFeatureData(w http.ResponseWriter, r *http.Request, userID int, featu
 	case "address":
 		query = `UPDATE data_addresses SET address=$1, city=$2, state=$3, pincode=$4, reported_date=$5, category=$6 WHERE id=$7 AND user_id=$8`
 		args = []interface{}{req["address"], req["city"], req["state"], req["pincode"], req["reported_date"], req["category"], recordID, userID}
+	case "pan":
+		query = `UPDATE data_pan_profiles SET pan=$1, full_name=$2, dob=$3 WHERE id=$4 AND user_id=$5`
+		args = []interface{}{req["pan"], req["full_name"], req["dob"], recordID, userID}
 	default:
 		http.Error(w, "Unknown feature or update not supported", http.StatusNotFound)
 		return
@@ -170,6 +177,10 @@ func updateFeatureData(w http.ResponseWriter, r *http.Request, userID int, featu
 
 	_, err := db.DB.Exec(query, args...)
 	if err != nil {
+		if strings.Contains(err.Error(), "duplicate key") {
+			http.Error(w, "Record already exists (duplicate key)", http.StatusConflict)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
