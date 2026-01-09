@@ -135,6 +135,24 @@
             </div>
         </div>
     </div>
+
+    <!-- Skip Tracing Section -->
+    <div class="accordion-item">
+        <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                data-bs-target="#collapseSkipTracing">
+                <i class="fas fa-search-location me-2"></i> Skip Tracing
+            </button>
+        </h2>
+        <div id="collapseSkipTracing" class="accordion-collapse collapse" data-bs-parent="#featureAccordion">
+            <div class="accordion-body">
+                <div id="skip_tracingContainer"></div>
+                <button class="btn btn-sm btn-outline-primary mt-3" onclick="openModal('skip_tracing')">
+                    <i class="fas fa-plus"></i> Add Skip Tracing Data
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- Generic Modal for Add/Edit Features -->
@@ -268,6 +286,15 @@
             { name: 'credit_score', label: 'Credit Score', type: 'number' },
             { name: 'alternate_mobiles', label: 'Alternate Mobiles (comma-separated)', type: 'text' },
             { name: 'alternate_emails', label: 'Alternate Emails (comma-separated)', type: 'text' }
+        ],
+        skip_tracing: [
+            { name: 'current_address', label: 'Current Address', type: 'textarea' },
+            { name: 'previous_address', label: 'Previous Address', type: 'textarea' },
+            { name: 'court_record', label: 'Court Record', type: 'text' },
+            { name: 'employment_history', label: 'Employment History', type: 'text' },
+            { name: 'phone_numbers', label: 'Phone Numbers (comma-separated)', type: 'text' },
+            { name: 'ecommerce_platforms', label: 'E-Commerce Platforms (comma-separated)', type: 'text' },
+            { name: 'ecommerce_delivery_address', label: 'Delivery Address', type: 'textarea' }
         ]
     };
 
@@ -455,5 +482,6 @@
     document.getElementById('collapseAddress').addEventListener('show.bs.collapse', () => loadFeature('address'));
     document.getElementById('collapsePAN').addEventListener('show.bs.collapse', () => loadFeature('pan'));
     document.getElementById('collapseCredit').addEventListener('show.bs.collapse', () => loadFeature('credit'));
+    document.getElementById('collapseSkipTracing').addEventListener('show.bs.collapse', () => loadFeature('skip_tracing'));
 </script>
 {% endblock %}
