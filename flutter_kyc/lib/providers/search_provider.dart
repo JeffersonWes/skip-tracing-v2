@@ -7,16 +7,17 @@ import '../models/employment_record.dart';
 import '../models/address.dart';
 import '../models/pan_profile.dart';
 import '../models/prefill_response.dart';
+import '../models/skip_tracing_result.dart';
 
 /// Provider for managing search feature state.
-/// 
+///
 /// Handles loading states, results, and errors for all 6 search features.
 class SearchProvider extends ChangeNotifier {
   final SearchService _service = SearchService();
-  
+
   bool _isLoading = false;
   String? _error;
-  
+
   // Results for each feature
   List<LpgConnection> _lpgResults = [];
   List<UpiAccount> _upiResults = [];
@@ -24,7 +25,8 @@ class SearchProvider extends ChangeNotifier {
   List<Address> _addressResults = [];
   PrefillResponse? _prefillResult;
   PanProfile? _panResult;
-  
+  SkipTracingResult? _skipTracingResult;
+
   // Getters
   bool get isLoading => _isLoading;
   String? get error => _error;
@@ -34,13 +36,14 @@ class SearchProvider extends ChangeNotifier {
   List<Address> get addressResults => _addressResults;
   PrefillResponse? get prefillResult => _prefillResult;
   PanProfile? get panResult => _panResult;
-  
+  SkipTracingResult? get skipTracingResult => _skipTracingResult;
+
   /// Clears any previous error.
   void clearError() {
     _error = null;
     notifyListeners();
   }
-  
+
   /// Clears all results.
   void clearResults() {
     _lpgResults = [];
@@ -49,22 +52,20 @@ class SearchProvider extends ChangeNotifier {
     _addressResults = [];
     _prefillResult = null;
     _panResult = null;
+    _skipTracingResult = null;
     _error = null;
     notifyListeners();
   }
-  
+
   /// Search for LPG connections.
   Future<void> searchLPG(String mobile, bool consent) async {
     _isLoading = true;
     _error = null;
     _lpgResults = [];
     notifyListeners();
-    
+
     try {
-      _lpgResults = await _service.searchLPG(
-        mobile: mobile,
-        consent: consent,
-      );
+      _lpgResults = await _service.searchLPG(mobile: mobile, consent: consent);
     } on ApiException catch (e) {
       _error = e.message;
     } catch (e) {
@@ -74,19 +75,16 @@ class SearchProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
+
   /// Search for UPI accounts.
   Future<void> searchUPI(String mobile, bool consent) async {
     _isLoading = true;
     _error = null;
     _upiResults = [];
     notifyListeners();
-    
+
     try {
-      _upiResults = await _service.searchUPI(
-        mobile: mobile,
-        consent: consent,
-      );
+      _upiResults = await _service.searchUPI(mobile: mobile, consent: consent);
     } on ApiException catch (e) {
       _error = e.message;
     } catch (e) {
@@ -96,14 +94,14 @@ class SearchProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
+
   /// Search for employment records.
   Future<void> searchEmployment(String mobile, bool consent) async {
     _isLoading = true;
     _error = null;
     _employmentResults = [];
     notifyListeners();
-    
+
     try {
       _employmentResults = await _service.searchEmployment(
         mobile: mobile,
@@ -118,14 +116,14 @@ class SearchProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
+
   /// Search for addresses.
   Future<void> searchAddress(String mobile, bool consent) async {
     _isLoading = true;
     _error = null;
     _addressResults = [];
     notifyListeners();
-    
+
     try {
       _addressResults = await _service.searchAddress(
         mobile: mobile,
@@ -140,7 +138,7 @@ class SearchProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
+
   /// Search for prefill data.
   Future<void> searchPrefill(
     String mobile,
@@ -152,7 +150,7 @@ class SearchProvider extends ChangeNotifier {
     _error = null;
     _prefillResult = null;
     notifyListeners();
-    
+
     try {
       _prefillResult = await _service.searchPrefill(
         mobile: mobile,
@@ -169,17 +167,36 @@ class SearchProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
+
   /// Search for PAN to Mobile.
   Future<void> searchPANMobile(String pan, bool consent) async {
     _isLoading = true;
     _error = null;
     _panResult = null;
     notifyListeners();
-    
+
     try {
-      _panResult = await _service.searchPANMobile(
-        pan: pan,
+      _panResult = await _service.searchPANMobile(pan: pan, consent: consent);
+    } on ApiException catch (e) {
+      _error = e.message;
+    } catch (e) {
+      _error = 'An unexpected error occurred';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Search for skip tracing data.
+  Future<void> searchSkipTracing(String mobile, bool consent) async {
+    _isLoading = true;
+    _error = null;
+    _skipTracingResult = null;
+    notifyListeners();
+
+    try {
+      _skipTracingResult = await _service.searchSkipTracing(
+        mobile: mobile,
         consent: consent,
       );
     } on ApiException catch (e) {

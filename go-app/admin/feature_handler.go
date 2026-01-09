@@ -62,6 +62,8 @@ func getFeatureData(w http.ResponseWriter, r *http.Request, userID int, feature 
 		query = "SELECT id, pan, full_name, dob, linked_mobile FROM data_pan_profiles WHERE user_id = $1"
 	case "credit":
 		query = "SELECT id, credit_score, alternate_mobiles, alternate_emails FROM data_mobile_profiles WHERE user_id = $1"
+	case "skip_tracing":
+		query = "SELECT id, current_address, previous_address, court_record, employment_history, phone_numbers, ecommerce_platforms, ecommerce_delivery_address FROM data_skip_tracing WHERE user_id = $1"
 	default:
 		http.Error(w, "Unknown feature", http.StatusNotFound)
 		return
@@ -122,6 +124,24 @@ func addFeatureData(w http.ResponseWriter, r *http.Request, userID int, feature 
 		         VALUES ($1, (SELECT mobile FROM users WHERE id=$1), $2, $3, $4)
 		         ON CONFLICT (mobile) DO UPDATE SET credit_score=$2, alternate_mobiles=$3, alternate_emails=$4`
 		args = []interface{}{userID, req["credit_score"], string(altMobiles), string(altEmails)}
+	case "skip_tracing":
+		// Convert comma-separated strings to JSON arrays
+		var phoneNumbersArr, ecommercePlatformsArr []string
+		if phoneStr, ok := req["phone_numbers"].(string); ok && phoneStr != "" {
+			for _, p := range strings.Split(phoneStr, ",") {
+				phoneNumbersArr = append(phoneNumbersArr, strings.TrimSpace(p))
+			}
+		}
+		if ecomStr, ok := req["ecommerce_platforms"].(string); ok && ecomStr != "" {
+			for _, e := range strings.Split(ecomStr, ",") {
+				ecommercePlatformsArr = append(ecommercePlatformsArr, strings.TrimSpace(e))
+			}
+		}
+		phoneNumbers, _ := json.Marshal(phoneNumbersArr)
+		ecommercePlatforms, _ := json.Marshal(ecommercePlatformsArr)
+		query = `INSERT INTO data_skip_tracing (user_id, current_address, previous_address, court_record, employment_history, phone_numbers, ecommerce_platforms, ecommerce_delivery_address)
+		         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`
+		args = []interface{}{userID, req["current_address"], req["previous_address"], req["court_record"], req["employment_history"], string(phoneNumbers), string(ecommercePlatforms), req["ecommerce_delivery_address"]}
 	default:
 		http.Error(w, "Unknown feature", http.StatusNotFound)
 		return
@@ -175,6 +195,23 @@ func updateFeatureData(w http.ResponseWriter, r *http.Request, userID int, featu
 		altEmails, _ := json.Marshal(req["alternate_emails"])
 		query = `UPDATE data_mobile_profiles SET credit_score=$1, alternate_mobiles=$2, alternate_emails=$3 WHERE id=$4 AND user_id=$5`
 		args = []interface{}{req["credit_score"], string(altMobiles), string(altEmails), recordID, userID}
+	case "skip_tracing":
+		// Convert comma-separated strings to JSON arrays
+		var phoneNumbersArr, ecommercePlatformsArr []string
+		if phoneStr, ok := req["phone_numbers"].(string); ok && phoneStr != "" {
+			for _, p := range strings.Split(phoneStr, ",") {
+				phoneNumbersArr = append(phoneNumbersArr, strings.TrimSpace(p))
+			}
+		}
+		if ecomStr, ok := req["ecommerce_platforms"].(string); ok && ecomStr != "" {
+			for _, e := range strings.Split(ecomStr, ",") {
+				ecommercePlatformsArr = append(ecommercePlatformsArr, strings.TrimSpace(e))
+			}
+		}
+		phoneNumbers, _ := json.Marshal(phoneNumbersArr)
+		ecommercePlatforms, _ := json.Marshal(ecommercePlatformsArr)
+		query = `UPDATE data_skip_tracing SET current_address=$1, previous_address=$2, court_record=$3, employment_history=$4, phone_numbers=$5, ecommerce_platforms=$6, ecommerce_delivery_address=$7, updated_at=CURRENT_TIMESTAMP WHERE id=$8 AND user_id=$9`
+		args = []interface{}{req["current_address"], req["previous_address"], req["court_record"], req["employment_history"], string(phoneNumbers), string(ecommercePlatforms), req["ecommerce_delivery_address"], recordID, userID}
 	default:
 		http.Error(w, "Unknown feature or update not supported", http.StatusNotFound)
 		return
@@ -212,6 +249,8 @@ func deleteFeatureData(w http.ResponseWriter, r *http.Request, userID int, featu
 		query = "DELETE FROM data_pan_profiles WHERE id=$1 AND user_id=$2"
 	case "credit":
 		query = "DELETE FROM data_mobile_profiles WHERE id=$1 AND user_id=$2"
+	case "skip_tracing":
+		query = "DELETE FROM data_skip_tracing WHERE id=$1 AND user_id=$2"
 	default:
 		http.Error(w, "Unknown feature", http.StatusNotFound)
 		return
@@ -275,6 +314,44 @@ func scanFeatureRows(rows interface {
 			}
 
 			result = map[string]interface{}{"id": id, "credit_score": score, "alternate_mobiles": altMobiles, "alternate_emails": altEmails}
+		case "skip_tracing":
+			var id int
+			var currentAddr, prevAddr, courtRecord, empHistory, ecomDeliveryAddr interface{}
+			var phoneNumbersBytes, ecommercePlatformsBytes []byte
+			rows.Scan(&id, &currentAddr, &prevAddr, &courtRecord, &empHistory, &phoneNumbersBytes, &ecommercePlatformsBytes, &ecomDeliveryAddr)
+
+			// Parse phone_numbers - handle both array and string formats
+			var phoneNumbersStr string
+			if len(phoneNumbersBytes) > 0 {
+				raw := string(phoneNumbersBytes)
+				if strings.HasPrefix(raw, "[") {
+					var arr []string
+					_ = json.Unmarshal(phoneNumbersBytes, &arr)
+					phoneNumbersStr = strings.Join(arr, ", ")
+				} else {
+					phoneNumbersStr = strings.Trim(raw, "\"")
+				}
+			}
+
+			// Parse ecommerce_platforms - handle both array and string formats
+			var ecommercePlatformsStr string
+			if len(ecommercePlatformsBytes) > 0 {
+				raw := string(ecommercePlatformsBytes)
+				if strings.HasPrefix(raw, "[") {
+					var arr []string
+					_ = json.Unmarshal(ecommercePlatformsBytes, &arr)
+					ecommercePlatformsStr = strings.Join(arr, ", ")
+				} else {
+					ecommercePlatformsStr = strings.Trim(raw, "\"")
+				}
+			}
+
+			result = map[string]interface{}{
+				"id": id, "current_address": currentAddr, "previous_address": prevAddr, 
+				"court_record": courtRecord, "employment_history": empHistory,
+				"phone_numbers": phoneNumbersStr, "ecommerce_platforms": ecommercePlatformsStr, 
+				"ecommerce_delivery_address": ecomDeliveryAddr,
+			}
 		}
 		results = append(results, result)
 	}

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// Navigation drawer for the KYC application.
-/// 
+///
 /// Replicates the Flask base.html sidebar with sections:
 /// - Mobile Checks (LPG, Address, UPI)
 /// - Credit Prefill Checks
@@ -11,9 +11,9 @@ import '../theme/app_theme.dart';
 /// - Admin (User Management)
 class AppDrawer extends StatelessWidget {
   final String currentRoute;
-  
+
   const AppDrawer({super.key, required this.currentRoute});
-  
+
   @override
   Widget build(BuildContext context) {
     return Drawer(
@@ -23,9 +23,7 @@ class AppDrawer extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
-            decoration: const BoxDecoration(
-              gradient: AppTheme.primaryGradient,
-            ),
+            decoration: const BoxDecoration(gradient: AppTheme.primaryGradient),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -61,12 +59,21 @@ class AppDrawer extends StatelessWidget {
               ],
             ),
           ),
-          
+
           // Navigation items
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
+                _buildNavItem(
+                  context,
+                  icon: Icons.dashboard,
+                  label: 'Dashboard',
+                  route: '/',
+                ),
+
+                const Divider(height: 16),
+
                 _buildSectionLabel('Mobile Checks'),
                 _buildNavItem(
                   context,
@@ -86,7 +93,7 @@ class AppDrawer extends StatelessWidget {
                   label: 'Mobile to UPI/Bank',
                   route: '/search/upi',
                 ),
-                
+
                 _buildSectionLabel('Credit Prefill'),
                 _buildNavItem(
                   context,
@@ -94,7 +101,7 @@ class AppDrawer extends StatelessWidget {
                   label: 'Prefill Pro',
                   route: '/search/prefill',
                 ),
-                
+
                 _buildSectionLabel('Employment'),
                 _buildNavItem(
                   context,
@@ -102,7 +109,7 @@ class AppDrawer extends StatelessWidget {
                   label: 'Employment Search',
                   route: '/search/employment',
                 ),
-                
+
                 _buildSectionLabel('Other Checks'),
                 _buildNavItem(
                   context,
@@ -110,9 +117,15 @@ class AppDrawer extends StatelessWidget {
                   label: 'PAN to Mobile',
                   route: '/search/pan',
                 ),
-                
+                _buildNavItem(
+                  context,
+                  icon: Icons.person_search,
+                  label: 'Skip Tracing API',
+                  route: '/search/skip-tracing',
+                ),
+
                 const Divider(height: 32),
-                
+
                 _buildSectionLabel('Admin'),
                 _buildNavItem(
                   context,
@@ -123,23 +136,20 @@ class AppDrawer extends StatelessWidget {
               ],
             ),
           ),
-          
+
           // Footer
           Container(
             padding: const EdgeInsets.all(16),
             child: Text(
               '© 2026 KYCKART',
-              style: TextStyle(
-                color: Colors.grey.shade500,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
             ),
           ),
         ],
       ),
     );
   }
-  
+
   Widget _buildSectionLabel(String label) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
@@ -154,7 +164,7 @@ class AppDrawer extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildNavItem(
     BuildContext context, {
     required IconData icon,
@@ -162,12 +172,12 @@ class AppDrawer extends StatelessWidget {
     required String route,
   }) {
     final isSelected = currentRoute == route;
-    
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: isSelected 
+        color: isSelected
             ? AppTheme.primaryColor.withValues(alpha: 0.1)
             : Colors.transparent,
       ),
@@ -186,9 +196,7 @@ class AppDrawer extends StatelessWidget {
           ),
         ),
         selected: isSelected,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         onTap: () {
           Navigator.pop(context);
           if (currentRoute != route) {

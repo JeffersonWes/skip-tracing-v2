@@ -158,6 +158,14 @@ class HomeScreen extends StatelessWidget {
                   color: Colors.indigo,
                   route: '/search/pan',
                 ),
+                _buildFeatureCard(
+                  context,
+                  icon: Icons.person_search,
+                  title: 'Skip Tracing',
+                  subtitle: 'Comprehensive data lookup',
+                  color: Colors.deepPurple,
+                  route: '/search/skip-tracing',
+                ),
               ],
             ),
 

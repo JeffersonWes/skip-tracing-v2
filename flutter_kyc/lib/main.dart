@@ -16,20 +16,21 @@ import 'screens/search/address_search_screen.dart';
 import 'screens/search/employment_search_screen.dart';
 import 'screens/search/prefill_search_screen.dart';
 import 'screens/search/pan_mobile_search_screen.dart';
+import 'screens/search/skip_tracing_search_screen.dart';
 import 'screens/admin/users_list_screen.dart';
 import 'screens/admin/user_detail_screen.dart';
 
 /// Flutter KYC Application - Main Entry Point
-/// 
+///
 /// This application replicates the Flask-based Skip Tracing Portal
 /// with a modern, professional UI design, integrating with the Go backend.
-/// 
+///
 /// Features:
 /// - 6 Search Features (LPG, UPI, Address, Employment, Prefill, PAN)
 /// - Admin User Management with feature data CRUD
 /// - Clean architecture with Provider state management
 /// - Modern Material 3 design with gradient accents
-/// 
+///
 /// API Integration:
 /// - All API calls go directly to Go backend at localhost:8080
 /// - No Flask proxy needed - Flutter connects to Go directly
@@ -50,15 +51,15 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         title: 'KYCKART - Skip Tracing Portal',
         debugShowCheckedModeBanner: false,
-        
+
         // Theme configuration
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.light,
-        
+
         // Initial route
         initialRoute: '/',
-        
+
         // Route generator for dynamic routes (e.g., /admin/users/123)
         onGenerateRoute: (settings) {
           // Handle /admin/users/{id} route
@@ -74,15 +75,15 @@ class MyApp extends StatelessWidget {
               );
             }
           }
-          
+
           // Fallback to named routes
           return null;
         },
-        
+
         // Named routes
         routes: {
           '/': (context) => const HomeScreen(),
-          
+
           // Search routes (Flask mobile_*.html equivalents)
           '/search/lpg': (context) => const LpgSearchScreen(),
           '/search/upi': (context) => const UpiSearchScreen(),
@@ -90,7 +91,8 @@ class MyApp extends StatelessWidget {
           '/search/employment': (context) => const EmploymentSearchScreen(),
           '/search/prefill': (context) => const PrefillSearchScreen(),
           '/search/pan': (context) => const PanMobileSearchScreen(),
-          
+          '/search/skip-tracing': (context) => const SkipTracingSearchScreen(),
+
           // Admin routes (Flask admin_*.html equivalents)
           '/admin/users': (context) => const UsersListScreen(),
         },

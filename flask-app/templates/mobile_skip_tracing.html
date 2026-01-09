@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Skip Tracing API{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h5 class="card-title mb-4">Skip Tracing API</h5>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="mobile" class="form-label">Enter Mobile No *</label>
+                <input type="text" class="form-control" id="mobile" placeholder="+91 XXXXXXXXXX">
+            </div>
+            <div class="col-md-4">
+                <label for="checkId" class="form-label">Check ID</label>
+                <input type="text" class="form-control" id="checkId" value="CHECK-{{ (range(1000, 9999) | random) }}"
+                    readonly>
+            </div>
+            <div class="col-md-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="consentCheck">
+                    <label class="form-check-label text-muted" for="consentCheck">
+                        By proceeding, I acknowledge that we have been granted explicit consent by the user to perform
+                        this check on their behalf.
+                    </label>
+                </div>
+            </div>
+            <div class="col-md-12">
+                <button type="button" id="searchBtn" class="btn btn-primary" disabled>
+                    <i class="fas fa-search me-1"></i> Search
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="resultSection" class="d-none">
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <h6 class="mb-0"><i class="fas fa-search-location me-2"></i>Skip Tracing API Results</h6>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="d-flex align-items-start mb-3">
+                        <span class="text-muted me-2" style="min-width: 150px;">Current Address:</span>
+                        <span id="currentAddress" class="fw-medium"></span>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex align-items-start mb-3">
+                        <span class="text-muted me-2" style="min-width: 150px;">Previous Address:</span>
+                        <span id="previousAddress" class="fw-medium"></span>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex align-items-start mb-3">
+                        <span class="text-muted me-2" style="min-width: 150px;">Court Record:</span>
+                        <span id="courtRecord" class="fw-medium"></span>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex align-items-start mb-3">
+                        <span class="text-muted me-2" style="min-width: 150px;">Employment History:</span>
+                        <span id="employmentHistory" class="fw-medium"></span>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex align-items-start mb-3">
+                        <span class="text-muted me-2" style="min-width: 150px;">Phone number:</span>
+                        <span id="phoneNumbers" class="fw-medium"></span>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex align-items-start mb-3">
+                        <span class="text-muted me-2" style="min-width: 150px;">E-Commerce Data:</span>
+                        <span id="ecommerceData" class="fw-medium"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="errorAlert" class="alert alert-danger mt-3 d-none"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('consentCheck').addEventListener('change', function () {
+        document.getElementById('searchBtn').disabled = !this.checked;
+    });
+
+    document.getElementById('searchBtn').addEventListener('click', async function () {
+        const mobile = document.getElementById('mobile').value;
+        const checkId = document.getElementById('checkId').value;
+        const consent = document.getElementById('consentCheck').checked;
+        const btn = this;
+
+        if (!mobile) {
+            alert("Mobile number is mandatory");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Searching...';
+        document.getElementById('resultSection').classList.add('d-none');
+        document.getElementById('errorAlert').classList.add('d-none');
+
+        try {
+            const response = await axios.post('/proxy/mobile/skip-tracing', {
+                mobile: mobile,
+                check_id: checkId,
+                consent: consent
+            });
+
+            const data = response.data;
+
+            // Populate results
+            document.getElementById('currentAddress').textContent = data.current_address || '-';
+            document.getElementById('previousAddress').textContent = data.previous_address || '-';
+            document.getElementById('courtRecord').textContent = data.court_record || '-';
+            document.getElementById('employmentHistory').textContent = data.employment_history || '-';
+
+            // Phone numbers (array)
+            const phones = data.phone_numbers || [];
+            document.getElementById('phoneNumbers').textContent = phones.length > 0 ? phones.join(', ') : '-';
+
+            // E-Commerce data
+            const platforms = data.ecommerce_platforms || [];
+            const deliveryAddr = data.ecommerce_delivery_address || '';
+            let ecomText = '-';
+            if (platforms.length > 0 || deliveryAddr) {
+                ecomText = platforms.join(', ');
+                if (deliveryAddr) {
+                    ecomText += `, (Delivery Address: ${deliveryAddr})`;
+                }
+            }
+            document.getElementById('ecommerceData').textContent = ecomText;
+
+            document.getElementById('resultSection').classList.remove('d-none');
+
+        } catch (error) {
+            console.error(error);
+            const msg = error.response?.data?.error || error.response?.data || "An error occurred during search.";
+            document.getElementById('errorAlert').textContent = msg;
+            document.getElementById('errorAlert').classList.remove('d-none');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-search me-1"></i> Search';
+        }
+    });
+</script>
+{% endblock %}

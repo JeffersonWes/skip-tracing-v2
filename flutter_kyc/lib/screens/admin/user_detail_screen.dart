@@ -178,6 +178,36 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                     _Field('alternate_emails', 'Alternate Emails'),
                   ],
                 ),
+
+                _buildFeatureSection(
+                  context,
+                  provider,
+                  'skip_tracing',
+                  title: 'Skip Tracing',
+                  icon: Icons.person_search,
+                  color: Colors.deepPurple,
+                  fields: [
+                    _Field(
+                      'current_address',
+                      'Current Address',
+                      isTextarea: true,
+                    ),
+                    _Field(
+                      'previous_address',
+                      'Previous Address',
+                      isTextarea: true,
+                    ),
+                    _Field('court_record', 'Court Record'),
+                    _Field('employment_history', 'Employment History'),
+                    _Field('phone_numbers', 'Phone Numbers'),
+                    _Field('ecommerce_platforms', 'E-Commerce Platforms'),
+                    _Field(
+                      'ecommerce_delivery_address',
+                      'Delivery Address',
+                      isTextarea: true,
+                    ),
+                  ],
+                ),
               ],
             ),
           );

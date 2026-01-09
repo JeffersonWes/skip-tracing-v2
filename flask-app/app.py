@@ -40,6 +40,10 @@ def proxy_mobile_upi():
 def proxy_pan_mobile():
     return proxy_generic('pan/mobile')
 
+@app.route('/proxy/mobile/skip-tracing', methods=['POST'])
+def proxy_mobile_skip_tracing():
+    return proxy_generic('mobile/skip-tracing')
+
 def proxy_generic(endpoint):
     data = request.json
     if 'check_id' not in data:
@@ -70,6 +74,10 @@ def mobile_upi():
 @app.route('/pan/mobile')
 def pan_mobile():
     return render_template('pan_mobile.html')
+
+@app.route('/mobile/skip-tracing')
+def mobile_skip_tracing():
+    return render_template('mobile_skip_tracing.html')
 
 @app.route('/admin')
 def admin_dashboard():

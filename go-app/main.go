@@ -84,6 +84,8 @@ func main() {
 			result, err = searchPrefill(mobile)
 		case "pan_mobile":
 			result, err = searchPANMobile(pan)
+		case "skip_tracing":
+			result, err = searchSkipTracing(mobile)
 		default:
 			http.Error(w, "Unknown search type", http.StatusBadRequest)
 			return
@@ -104,6 +106,7 @@ func main() {
 	http.HandleFunc("/api/mobile/employment", func(w http.ResponseWriter, r *http.Request) { handleSearch(w, r, "employment") })
 	http.HandleFunc("/api/mobile/address", func(w http.ResponseWriter, r *http.Request) { handleSearch(w, r, "address") })
 	http.HandleFunc("/api/mobile/prefill", func(w http.ResponseWriter, r *http.Request) { handleSearch(w, r, "prefill") })
+	http.HandleFunc("/api/mobile/skip-tracing", func(w http.ResponseWriter, r *http.Request) { handleSearch(w, r, "skip_tracing") })
 	http.HandleFunc("/api/pan/mobile", func(w http.ResponseWriter, r *http.Request) { handleSearch(w, r, "pan_mobile") })
 
 	// Start Server
@@ -189,6 +192,67 @@ func searchPrefill(mobile string) (interface{}, error) {
 	rows, _ := db.DB.Query(`SELECT address, city, state, pincode, reported_date, category FROM data_addresses WHERE user_id = $1`, userID)
 	defer rows.Close()
 	result["addresses"] = scanToMaps(rows, []string{"address", "city", "state", "pincode", "reported_date", "category"})
+
+	return result, nil
+}
+
+func searchSkipTracing(mobile string) (interface{}, error) {
+	var result = make(map[string]interface{})
+
+	// Get user ID first
+	var userID int
+	err := db.DB.QueryRow(`SELECT id FROM users WHERE mobile = $1`, mobile).Scan(&userID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get skip tracing data
+	var currentAddress, previousAddress, courtRecord, employmentHistory, ecommerceDeliveryAddress interface{}
+	var phoneNumbersBytes, ecommercePlatformsBytes []byte
+	err = db.DB.QueryRow(`SELECT current_address, previous_address, court_record, employment_history, 
+		phone_numbers, ecommerce_platforms, ecommerce_delivery_address 
+		FROM data_skip_tracing WHERE user_id = $1`, userID).
+		Scan(&currentAddress, &previousAddress, &courtRecord, &employmentHistory,
+			&phoneNumbersBytes, &ecommercePlatformsBytes, &ecommerceDeliveryAddress)
+	if err != nil {
+		return nil, err
+	}
+
+	// Parse JSON arrays - handle both array format ["a","b"] and plain string format "a"
+	var phoneNumbers, ecommercePlatforms []string
+	if len(phoneNumbersBytes) > 0 {
+		phoneStr := string(phoneNumbersBytes)
+		if strings.HasPrefix(phoneStr, "[") {
+			_ = json.Unmarshal(phoneNumbersBytes, &phoneNumbers)
+		} else {
+			// Plain string - treat as single item, remove quotes if present
+			cleaned := strings.Trim(phoneStr, "\"")
+			if cleaned != "" {
+				phoneNumbers = []string{cleaned}
+			}
+		}
+	}
+	if len(ecommercePlatformsBytes) > 0 {
+		ecomStr := string(ecommercePlatformsBytes)
+		if strings.HasPrefix(ecomStr, "[") {
+			_ = json.Unmarshal(ecommercePlatformsBytes, &ecommercePlatforms)
+		} else {
+			// Plain string - treat as single item, remove quotes if present
+			cleaned := strings.Trim(ecomStr, "\"")
+			if cleaned != "" {
+				ecommercePlatforms = []string{cleaned}
+			}
+		}
+	}
+
+	result["mobile"] = mobile
+	result["current_address"] = currentAddress
+	result["previous_address"] = previousAddress
+	result["court_record"] = courtRecord
+	result["employment_history"] = employmentHistory
+	result["phone_numbers"] = phoneNumbers
+	result["ecommerce_platforms"] = ecommercePlatforms
+	result["ecommerce_delivery_address"] = ecommerceDeliveryAddress
 
 	return result, nil
 }
