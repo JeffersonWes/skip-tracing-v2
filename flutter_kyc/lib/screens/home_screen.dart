@@ -174,6 +174,14 @@ class HomeScreen extends StatelessWidget {
                   color: Colors.pink,
                   route: '/search/social-handles',
                 ),
+                _buildFeatureCard(
+                  context,
+                  icon: Icons.table_chart,
+                  title: 'Bulk Lookup',
+                  subtitle: 'Excel batch processing',
+                  color: Colors.brown,
+                  route: '/bulk',
+                ),
               ],
             ),
 

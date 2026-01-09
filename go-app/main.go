@@ -39,6 +39,9 @@ func main() {
 		}
 	})
 
+	// Bulk Processing Route
+	http.HandleFunc("/api/bulk/process", admin.HandleBulkProcess)
+
 	// Generic Search API Handler
 	handleSearch := func(w http.ResponseWriter, r *http.Request, searchType string) {
 		if r.Method != http.MethodPost {

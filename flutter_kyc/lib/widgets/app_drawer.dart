@@ -130,6 +130,14 @@ class AppDrawer extends StatelessWidget {
                   route: '/search/social-handles',
                 ),
 
+                _buildSectionLabel('Bulk Processing'),
+                _buildNavItem(
+                  context,
+                  icon: Icons.table_chart,
+                  label: 'Bulk Excel Lookup',
+                  route: '/bulk',
+                ),
+
                 const Divider(height: 32),
 
                 _buildSectionLabel('Admin'),

@@ -25,6 +25,18 @@ dependencies:
   
   # UUID Generation for check IDs
   uuid: ^4.2.2
+  
+  # File picker for bulk Excel upload
+  file_picker: ^8.0.0
+  
+  # Excel parsing and creation
+  excel: ^4.0.3
+  
+  # Share files
+  share_plus: ^9.0.0
+  
+  # Path provider for file storage
+  path_provider: ^2.1.2
 
 dev_dependencies:
   flutter_test:

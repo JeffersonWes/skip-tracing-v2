@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Bulk Excel Lookup{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h4 class="mb-4">Bulk Excel Lookup</h4>
+    <p class="text-muted">Upload an Excel file with user data, select features to fetch, and download results.</p>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form id="bulkForm">
+                <!-- File Upload -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">1. Upload Excel File</label>
+                    <input type="file" class="form-control" id="excelFile" accept=".xlsx,.xls" required>
+                    <small class="text-muted">Required columns: Name, Phone Number. Optional: DOB, Email, Location,
+                        PAN</small>
+                </div>
+
+                <!-- Preview Table -->
+                <div id="previewSection" class="mb-4 d-none">
+                    <label class="form-label fw-bold">Preview (first 5 rows)</label>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered" id="previewTable">
+                            <thead class="table-light"></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <small class="text-muted" id="rowCount"></small>
+                </div>
+
+                <!-- Feature Selection -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">2. Select Features to Fetch</label>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input feature-check" type="checkbox" value="lpg" id="chkLpg">
+                                <label class="form-check-label" for="chkLpg">LPG Connection</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input feature-check" type="checkbox" value="upi" id="chkUpi">
+                                <label class="form-check-label" for="chkUpi">UPI/Bank Details</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input feature-check" type="checkbox" value="address"
+                                    id="chkAddress">
+                                <label class="form-check-label" for="chkAddress">Address (Cache)</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input feature-check" type="checkbox" value="employment"
+                                    id="chkEmployment">
+                                <label class="form-check-label" for="chkEmployment">Employment Records</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input feature-check" type="checkbox" value="skip_tracing"
+                                    id="chkSkipTracing">
+                                <label class="form-check-label" for="chkSkipTracing">Skip Tracing</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input feature-check" type="checkbox" value="social_handles"
+                                    id="chkSocialHandles">
+                                <label class="form-check-label" for="chkSocialHandles">Social Handles</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input feature-check" type="checkbox" value="pan_mobile"
+                                    id="chkPan">
+                                <label class="form-check-label" for="chkPan">PAN to Mobile</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Consent -->
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="consent" required>
+                    <label class="form-check-label" for="consent">
+                        I acknowledge that consent has been obtained from all users in this file to perform these
+                        lookups.
+                    </label>
+                </div>
+
+                <!-- Process Button -->
+                <button type="submit" class="btn btn-primary" id="processBtn" disabled>
+                    <i class="fas fa-cogs me-1"></i> Process Bulk Lookup
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Progress -->
+    <div id="progressSection" class="d-none mb-4">
+        <div class="progress" style="height: 25px;">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" id="progressBar" style="width: 0%">0%
+            </div>
+        </div>
+        <small class="text-muted" id="progressText">Processing...</small>
+    </div>
+
+    <!-- Results -->
+    <div id="resultsSection" class="d-none">
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle me-2"></i>
+            <span id="resultsMessage">Processing complete!</span>
+        </div>
+        <button class="btn btn-success" id="downloadBtn">
+            <i class="fas fa-download me-1"></i> Download Results (Excel)
+        </button>
+    </div>
+
+    <!-- Errors -->
+    <div id="errorSection" class="alert alert-danger d-none"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+    let parsedData = [];
+    let resultBlob = null;
+
+    // Parse Excel file on upload
+    document.getElementById('excelFile').addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+            parsedData = json.map(row => ({
+                name: row['Name'] || row['name'] || '',
+                phone: String(row['Phone Number'] || row['Phone'] || row['phone'] || row['Mobile'] || row['mobile'] || ''),
+                dob: row['DOB'] || row['dob'] || row['Date of Birth'] || '',
+                email: row['Email'] || row['email'] || '',
+                location: row['Location'] || row['location'] || row['City'] || row['city'] || '',
+                pan: row['PAN'] || row['pan'] || ''
+            }));
+
+            // Show preview
+            if (parsedData.length > 0) {
+                showPreview(parsedData.slice(0, 5));
+                document.getElementById('rowCount').textContent = `Total rows: ${parsedData.length}`;
+                document.getElementById('previewSection').classList.remove('d-none');
+                updateProcessButton();
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    function showPreview(rows) {
+        const thead = document.querySelector('#previewTable thead');
+        const tbody = document.querySelector('#previewTable tbody');
+        thead.innerHTML = '<tr><th>Name</th><th>Phone</th><th>DOB</th><th>Email</th><th>Location</th><th>PAN</th></tr>';
+        tbody.innerHTML = rows.map(r => `<tr><td>${r.name}</td><td>${r.phone}</td><td>${r.dob}</td><td>${r.email}</td><td>${r.location}</td><td>${r.pan}</td></tr>`).join('');
+    }
+
+    // Update process button state
+    function updateProcessButton() {
+        const hasFile = parsedData.length > 0;
+        const hasFeatures = document.querySelectorAll('.feature-check:checked').length > 0;
+        const hasConsent = document.getElementById('consent').checked;
+        document.getElementById('processBtn').disabled = !(hasFile && hasFeatures && hasConsent);
+    }
+
+    document.querySelectorAll('.feature-check').forEach(el => el.addEventListener('change', updateProcessButton));
+    document.getElementById('consent').addEventListener('change', updateProcessButton);
+
+    // Process form
+    document.getElementById('bulkForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const features = Array.from(document.querySelectorAll('.feature-check:checked')).map(el => el.value);
+
+        document.getElementById('progressSection').classList.remove('d-none');
+        document.getElementById('resultsSection').classList.add('d-none');
+        document.getElementById('errorSection').classList.add('d-none');
+        document.getElementById('processBtn').disabled = true;
+
+        try {
+            const response = await axios.post('/bulk/process', {
+                rows: parsedData,
+                features: features,
+                consent: true
+            }, {
+                responseType: 'blob',
+                onDownloadProgress: (progressEvent) => {
+                    const progress = Math.round((progressEvent.loaded / progressEvent.total) * 100);
+                    document.getElementById('progressBar').style.width = progress + '%';
+                    document.getElementById('progressBar').textContent = progress + '%';
+                }
+            });
+
+            resultBlob = response.data;
+            document.getElementById('progressBar').style.width = '100%';
+            document.getElementById('progressBar').textContent = '100%';
+            document.getElementById('progressSection').classList.add('d-none');
+            document.getElementById('resultsSection').classList.remove('d-none');
+            document.getElementById('resultsMessage').textContent = `Processed ${parsedData.length} rows successfully!`;
+
+        } catch (error) {
+            document.getElementById('progressSection').classList.add('d-none');
+            document.getElementById('errorSection').textContent = 'Error: ' + (error.response?.data || error.message);
+            document.getElementById('errorSection').classList.remove('d-none');
+        } finally {
+            document.getElementById('processBtn').disabled = false;
+        }
+    });
+
+    // Download results
+    document.getElementById('downloadBtn').addEventListener('click', function () {
+        if (resultBlob) {
+            const url = window.URL.createObjectURL(resultBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'bulk_lookup_results.xlsx';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        }
+    });
+</script>
+{% endblock %}

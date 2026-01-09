@@ -18,6 +18,7 @@ import 'screens/search/prefill_search_screen.dart';
 import 'screens/search/pan_mobile_search_screen.dart';
 import 'screens/search/skip_tracing_search_screen.dart';
 import 'screens/search/social_handles_search_screen.dart';
+import 'screens/bulk_lookup_screen.dart';
 import 'screens/admin/users_list_screen.dart';
 import 'screens/admin/user_detail_screen.dart';
 
@@ -95,6 +96,9 @@ class MyApp extends StatelessWidget {
           '/search/skip-tracing': (context) => const SkipTracingSearchScreen(),
           '/search/social-handles': (context) =>
               const SocialHandlesSearchScreen(),
+
+          // Bulk processing
+          '/bulk': (context) => const BulkLookupScreen(),
 
           // Admin routes (Flask admin_*.html equivalents)
           '/admin/users': (context) => const UsersListScreen(),

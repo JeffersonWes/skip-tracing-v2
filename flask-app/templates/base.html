@@ -124,6 +124,10 @@
                     class="nav-link {% if request.path == '/social/handles' %}active{% endif %}"><i
                         class="fas fa-share-alt me-2"></i> Social Handles Lookup</a></li>
 
+            <li class="nav-group-label">Bulk Processing</li>
+            <li><a href="/bulk" class="nav-link {% if request.path == '/bulk' %}active{% endif %}"><i
+                        class="fas fa-file-excel me-2"></i> Bulk Excel Lookup</a></li>
+
             <li class="nav-group-label">Admin</li>
             <li><a href="/admin/users" class="nav-link {% if request.path.startswith('/admin') %}active{% endif %}"><i
                         class="fas fa-users-cog me-2"></i> User Management</a></li>
