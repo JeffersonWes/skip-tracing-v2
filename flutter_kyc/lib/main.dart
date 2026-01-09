@@ -17,6 +17,7 @@ import 'screens/search/employment_search_screen.dart';
 import 'screens/search/prefill_search_screen.dart';
 import 'screens/search/pan_mobile_search_screen.dart';
 import 'screens/search/skip_tracing_search_screen.dart';
+import 'screens/search/social_handles_search_screen.dart';
 import 'screens/admin/users_list_screen.dart';
 import 'screens/admin/user_detail_screen.dart';
 
@@ -92,6 +93,8 @@ class MyApp extends StatelessWidget {
           '/search/prefill': (context) => const PrefillSearchScreen(),
           '/search/pan': (context) => const PanMobileSearchScreen(),
           '/search/skip-tracing': (context) => const SkipTracingSearchScreen(),
+          '/search/social-handles': (context) =>
+              const SocialHandlesSearchScreen(),
 
           // Admin routes (Flask admin_*.html equivalents)
           '/admin/users': (context) => const UsersListScreen(),

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Social Handles Lookup{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h4 class="mb-4">Social Handles Lookup</h4>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form id="searchForm">
+                <div class="mb-3">
+                    <label class="form-label">Check ID</label>
+                    <input type="text" class="form-control" id="checkId" readonly>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" required placeholder="Full Name">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Date of Birth</label>
+                        <input type="date" class="form-control" id="dob">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Location</label>
+                        <input type="text" class="form-control" id="location" placeholder="City, State, Country">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Mobile Number</label>
+                        <input type="text" class="form-control" id="number" placeholder="+91 XXXXXXXXXX">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="email" placeholder="user@example.com">
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="consent" required>
+                    <label class="form-check-label" for="consent">
+                        I acknowledge that consent has been obtained from the user to perform this lookup.
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="searchBtn">
+                    <i class="fas fa-search me-1"></i> Search
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div id="results" class="d-none">
+        <h5>Social Handles Results</h5>
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="fas fa-share-alt me-2"></i>Social Media Profiles</h6>
+            </div>
+            <div class="card-body">
+                <div class="row" id="resultData">
+                    <!-- Results will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="noResults" class="alert alert-warning d-none">
+        <i class="fas fa-exclamation-triangle me-2"></i>No social handles found for the given criteria.
+    </div>
+
+    <div id="errorBox" class="alert alert-danger d-none"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Generate Check ID
+    document.getElementById('checkId').value = 'CHECK-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+
+    document.getElementById('searchForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const name = document.getElementById('name').value.trim();
+        if (!name) {
+            alert('Name is required');
+            return;
+        }
+
+        const consent = document.getElementById('consent').checked;
+        if (!consent) {
+            alert('Please confirm consent');
+            return;
+        }
+
+        document.getElementById('searchBtn').disabled = true;
+        document.getElementById('searchBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Searching...';
+        document.getElementById('results').classList.add('d-none');
+        document.getElementById('noResults').classList.add('d-none');
+        document.getElementById('errorBox').classList.add('d-none');
+
+        try {
+            const payload = {
+                name: name,
+                consent: consent,
+                check_id: document.getElementById('checkId').value
+            };
+
+            // Add optional fields if provided
+            const dob = document.getElementById('dob').value;
+            if (dob) payload.dob = dob;
+
+            const location = document.getElementById('location').value.trim();
+            if (location) payload.location = location;
+
+            const number = document.getElementById('number').value.trim();
+            if (number) payload.number = number;
+
+            const email = document.getElementById('email').value.trim();
+            if (email) payload.email = email;
+
+            const response = await axios.post('/proxy/social/handles', payload);
+            const data = response.data;
+
+            // Handle array (multiple results) or single object
+            const result = Array.isArray(data) ? data[0] : data;
+
+            document.getElementById('resultData').innerHTML = `
+                <div class="col-md-6 mb-3">
+                    <div class="p-3 bg-light rounded">
+                        <i class="fab fa-facebook text-primary me-2" style="font-size: 1.5rem;"></i>
+                        <strong>Facebook</strong>
+                        <p class="mb-0 mt-2">${result.facebook || '-'}</p>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="p-3 bg-light rounded">
+                        <i class="fab fa-instagram text-danger me-2" style="font-size: 1.5rem;"></i>
+                        <strong>Instagram</strong>
+                        <p class="mb-0 mt-2">${result.instagram || '-'}</p>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="p-3 bg-light rounded">
+                        <i class="fab fa-linkedin text-info me-2" style="font-size: 1.5rem;"></i>
+                        <strong>LinkedIn</strong>
+                        <p class="mb-0 mt-2">${result.linkedin || '-'}</p>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="p-3 bg-light rounded">
+                        <i class="fab fa-twitter text-primary me-2" style="font-size: 1.5rem;"></i>
+                        <strong>Twitter / X</strong>
+                        <p class="mb-0 mt-2">${result.twitter || '-'}</p>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <hr>
+                    <small class="text-muted">
+                        <strong>Matched Name:</strong> ${result.name || '-'} |
+                        <strong>Location:</strong> ${result.location || '-'} |
+                        <strong>Email:</strong> ${result.email || '-'}
+                    </small>
+                </div>
+            `;
+            document.getElementById('results').classList.remove('d-none');
+
+        } catch (error) {
+            const msg = error.response?.data || error.message;
+            if (msg.includes('no social handles found')) {
+                document.getElementById('noResults').classList.remove('d-none');
+            } else {
+                document.getElementById('errorBox').textContent = 'Error: ' + msg;
+                document.getElementById('errorBox').classList.remove('d-none');
+            }
+        } finally {
+            document.getElementById('searchBtn').disabled = false;
+            document.getElementById('searchBtn').innerHTML = '<i class="fas fa-search me-1"></i> Search';
+        }
+    });
+</script>
+{% endblock %}

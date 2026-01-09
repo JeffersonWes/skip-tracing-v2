@@ -208,6 +208,26 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                     ),
                   ],
                 ),
+
+                _buildFeatureSection(
+                  context,
+                  provider,
+                  'social_handles',
+                  title: 'Social Handles',
+                  icon: Icons.share,
+                  color: Colors.pink,
+                  fields: [
+                    _Field('name', 'Name'),
+                    _Field('dob', 'Date of Birth', isDate: true),
+                    _Field('location', 'Location'),
+                    _Field('number', 'Mobile Number'),
+                    _Field('email', 'Email'),
+                    _Field('facebook', 'Facebook'),
+                    _Field('instagram', 'Instagram'),
+                    _Field('linkedin', 'LinkedIn'),
+                    _Field('twitter', 'Twitter / X'),
+                  ],
+                ),
               ],
             ),
           );

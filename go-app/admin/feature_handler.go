@@ -64,6 +64,8 @@ func getFeatureData(w http.ResponseWriter, r *http.Request, userID int, feature 
 		query = "SELECT id, credit_score, alternate_mobiles, alternate_emails FROM data_mobile_profiles WHERE user_id = $1"
 	case "skip_tracing":
 		query = "SELECT id, current_address, previous_address, court_record, employment_history, phone_numbers, ecommerce_platforms, ecommerce_delivery_address FROM data_skip_tracing WHERE user_id = $1"
+	case "social_handles":
+		query = "SELECT id, name, dob, location, number, email, facebook, instagram, linkedin, twitter FROM data_social_handles WHERE user_id = $1"
 	default:
 		http.Error(w, "Unknown feature", http.StatusNotFound)
 		return
@@ -142,6 +144,10 @@ func addFeatureData(w http.ResponseWriter, r *http.Request, userID int, feature 
 		query = `INSERT INTO data_skip_tracing (user_id, current_address, previous_address, court_record, employment_history, phone_numbers, ecommerce_platforms, ecommerce_delivery_address)
 		         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`
 		args = []interface{}{userID, req["current_address"], req["previous_address"], req["court_record"], req["employment_history"], string(phoneNumbers), string(ecommercePlatforms), req["ecommerce_delivery_address"]}
+	case "social_handles":
+		query = `INSERT INTO data_social_handles (user_id, name, dob, location, number, email, facebook, instagram, linkedin, twitter)
+		         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
+		args = []interface{}{userID, req["name"], req["dob"], req["location"], req["number"], req["email"], req["facebook"], req["instagram"], req["linkedin"], req["twitter"]}
 	default:
 		http.Error(w, "Unknown feature", http.StatusNotFound)
 		return
@@ -212,6 +218,9 @@ func updateFeatureData(w http.ResponseWriter, r *http.Request, userID int, featu
 		ecommercePlatforms, _ := json.Marshal(ecommercePlatformsArr)
 		query = `UPDATE data_skip_tracing SET current_address=$1, previous_address=$2, court_record=$3, employment_history=$4, phone_numbers=$5, ecommerce_platforms=$6, ecommerce_delivery_address=$7, updated_at=CURRENT_TIMESTAMP WHERE id=$8 AND user_id=$9`
 		args = []interface{}{req["current_address"], req["previous_address"], req["court_record"], req["employment_history"], string(phoneNumbers), string(ecommercePlatforms), req["ecommerce_delivery_address"], recordID, userID}
+	case "social_handles":
+		query = `UPDATE data_social_handles SET name=$1, dob=$2, location=$3, number=$4, email=$5, facebook=$6, instagram=$7, linkedin=$8, twitter=$9, updated_at=CURRENT_TIMESTAMP WHERE id=$10 AND user_id=$11`
+		args = []interface{}{req["name"], req["dob"], req["location"], req["number"], req["email"], req["facebook"], req["instagram"], req["linkedin"], req["twitter"], recordID, userID}
 	default:
 		http.Error(w, "Unknown feature or update not supported", http.StatusNotFound)
 		return
@@ -251,6 +260,8 @@ func deleteFeatureData(w http.ResponseWriter, r *http.Request, userID int, featu
 		query = "DELETE FROM data_mobile_profiles WHERE id=$1 AND user_id=$2"
 	case "skip_tracing":
 		query = "DELETE FROM data_skip_tracing WHERE id=$1 AND user_id=$2"
+	case "social_handles":
+		query = "DELETE FROM data_social_handles WHERE id=$1 AND user_id=$2"
 	default:
 		http.Error(w, "Unknown feature", http.StatusNotFound)
 		return
@@ -351,6 +362,14 @@ func scanFeatureRows(rows interface {
 				"court_record": courtRecord, "employment_history": empHistory,
 				"phone_numbers": phoneNumbersStr, "ecommerce_platforms": ecommercePlatformsStr, 
 				"ecommerce_delivery_address": ecomDeliveryAddr,
+			}
+		case "social_handles":
+			var id int
+			var name, dob, location, number, email, facebook, instagram, linkedin, twitter interface{}
+			rows.Scan(&id, &name, &dob, &location, &number, &email, &facebook, &instagram, &linkedin, &twitter)
+			result = map[string]interface{}{
+				"id": id, "name": name, "dob": dob, "location": location, "number": number,
+				"email": email, "facebook": facebook, "instagram": instagram, "linkedin": linkedin, "twitter": twitter,
 			}
 		}
 		results = append(results, result)

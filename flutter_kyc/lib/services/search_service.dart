@@ -7,6 +7,7 @@ import '../models/address.dart';
 import '../models/pan_profile.dart';
 import '../models/prefill_response.dart';
 import '../models/skip_tracing_result.dart';
+import '../models/social_handles_result.dart';
 
 /// Service for all search feature API calls.
 ///
@@ -17,6 +18,7 @@ import '../models/skip_tracing_result.dart';
 /// - POST /api/mobile/address
 /// - POST /api/mobile/prefill
 /// - POST /api/pan/mobile
+/// - POST /api/social/handles
 class SearchService {
   final ApiClient _client = ApiClient();
   final Uuid _uuid = const Uuid();
@@ -196,5 +198,37 @@ class SearchService {
     );
 
     return SkipTracingResult.fromJson(response as Map<String, dynamic>);
+  }
+
+  /// Search for social media handles by name and optional filters.
+  ///
+  /// Flask equivalent: POST /proxy/social/handles
+  /// Go endpoint: POST /api/social/handles
+  Future<SocialHandlesResult> searchSocialHandles({
+    required String name,
+    String? dob,
+    String? location,
+    String? number,
+    String? email,
+    required bool consent,
+    String? checkId,
+  }) async {
+    final data = <String, dynamic>{
+      'name': name,
+      'consent': consent,
+      'check_id': checkId ?? generateCheckId(),
+    };
+    if (dob != null && dob.isNotEmpty) data['dob'] = dob;
+    if (location != null && location.isNotEmpty) data['location'] = location;
+    if (number != null && number.isNotEmpty) data['number'] = number;
+    if (email != null && email.isNotEmpty) data['email'] = email;
+
+    final response = await _client.post('/social/handles', data: data);
+
+    // Handle array or single object response
+    if (response is List && response.isNotEmpty) {
+      return SocialHandlesResult.fromJson(response[0] as Map<String, dynamic>);
+    }
+    return SocialHandlesResult.fromJson(response as Map<String, dynamic>);
   }
 }

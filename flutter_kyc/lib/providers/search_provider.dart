@@ -8,6 +8,7 @@ import '../models/address.dart';
 import '../models/pan_profile.dart';
 import '../models/prefill_response.dart';
 import '../models/skip_tracing_result.dart';
+import '../models/social_handles_result.dart';
 
 /// Provider for managing search feature state.
 ///
@@ -26,6 +27,7 @@ class SearchProvider extends ChangeNotifier {
   PrefillResponse? _prefillResult;
   PanProfile? _panResult;
   SkipTracingResult? _skipTracingResult;
+  SocialHandlesResult? _socialHandlesResult;
 
   // Getters
   bool get isLoading => _isLoading;
@@ -37,6 +39,7 @@ class SearchProvider extends ChangeNotifier {
   PrefillResponse? get prefillResult => _prefillResult;
   PanProfile? get panResult => _panResult;
   SkipTracingResult? get skipTracingResult => _skipTracingResult;
+  SocialHandlesResult? get socialHandlesResult => _socialHandlesResult;
 
   /// Clears any previous error.
   void clearError() {
@@ -53,6 +56,7 @@ class SearchProvider extends ChangeNotifier {
     _prefillResult = null;
     _panResult = null;
     _skipTracingResult = null;
+    _socialHandlesResult = null;
     _error = null;
     notifyListeners();
   }
@@ -197,6 +201,39 @@ class SearchProvider extends ChangeNotifier {
     try {
       _skipTracingResult = await _service.searchSkipTracing(
         mobile: mobile,
+        consent: consent,
+      );
+    } on ApiException catch (e) {
+      _error = e.message;
+    } catch (e) {
+      _error = 'An unexpected error occurred';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Search for social media handles.
+  Future<void> searchSocialHandles({
+    required String name,
+    String? dob,
+    String? location,
+    String? number,
+    String? email,
+    required bool consent,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    _socialHandlesResult = null;
+    notifyListeners();
+
+    try {
+      _socialHandlesResult = await _service.searchSocialHandles(
+        name: name,
+        dob: dob,
+        location: location,
+        number: number,
+        email: email,
         consent: consent,
       );
     } on ApiException catch (e) {

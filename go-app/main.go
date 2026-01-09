@@ -86,6 +86,9 @@ func main() {
 			result, err = searchPANMobile(pan)
 		case "skip_tracing":
 			result, err = searchSkipTracing(mobile)
+		case "social_handles":
+			// Social handles uses multiple optional fields from request
+			result, err = searchSocialHandles(req)
 		default:
 			http.Error(w, "Unknown search type", http.StatusBadRequest)
 			return
@@ -108,6 +111,7 @@ func main() {
 	http.HandleFunc("/api/mobile/prefill", func(w http.ResponseWriter, r *http.Request) { handleSearch(w, r, "prefill") })
 	http.HandleFunc("/api/mobile/skip-tracing", func(w http.ResponseWriter, r *http.Request) { handleSearch(w, r, "skip_tracing") })
 	http.HandleFunc("/api/pan/mobile", func(w http.ResponseWriter, r *http.Request) { handleSearch(w, r, "pan_mobile") })
+	http.HandleFunc("/api/social/handles", func(w http.ResponseWriter, r *http.Request) { handleSearch(w, r, "social_handles") })
 
 	// Start Server
 	log.Printf("Server starting on port %s...", cfg.ServerPort)
@@ -293,4 +297,79 @@ func scanToMaps(rows interface {
 		return []map[string]interface{}{}
 	}
 	return results
+}
+
+func searchSocialHandles(req map[string]interface{}) (interface{}, error) {
+	// Get name (required)
+	name, ok := req["name"].(string)
+	if !ok || strings.TrimSpace(name) == "" {
+		return nil, fmt.Errorf("name is required")
+	}
+	name = strings.TrimSpace(name)
+
+	// Build dynamic query with optional filters
+	query := `SELECT name, dob, location, number, email, facebook, instagram, linkedin, twitter 
+		FROM data_social_handles WHERE LOWER(name) LIKE LOWER($1)`
+	args := []interface{}{"%" + name + "%"}
+	argCount := 1
+
+	// Optional: email
+	if email, ok := req["email"].(string); ok && email != "" {
+		argCount++
+		query += fmt.Sprintf(" AND LOWER(email) = LOWER($%d)", argCount)
+		args = append(args, strings.TrimSpace(email))
+	}
+
+	// Optional: number
+	if number, ok := req["number"].(string); ok && number != "" {
+		argCount++
+		query += fmt.Sprintf(" AND number = $%d", argCount)
+		args = append(args, common.NormalizeMobile(number))
+	}
+
+	// Optional: location
+	if location, ok := req["location"].(string); ok && location != "" {
+		argCount++
+		query += fmt.Sprintf(" AND LOWER(location) LIKE LOWER($%d)", argCount)
+		args = append(args, "%"+strings.TrimSpace(location)+"%")
+	}
+
+	query += " LIMIT 10"
+
+	rows, err := db.DB.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var results []map[string]interface{}
+	for rows.Next() {
+		var rName, rLocation, rNumber, rEmail, facebook, instagram, linkedin, twitter interface{}
+		var rDob interface{}
+		err := rows.Scan(&rName, &rDob, &rLocation, &rNumber, &rEmail, &facebook, &instagram, &linkedin, &twitter)
+		if err != nil {
+			continue
+		}
+		results = append(results, map[string]interface{}{
+			"name":      rName,
+			"dob":       rDob,
+			"location":  rLocation,
+			"number":    rNumber,
+			"email":     rEmail,
+			"facebook":  facebook,
+			"instagram": instagram,
+			"linkedin":  linkedin,
+			"twitter":   twitter,
+		})
+	}
+
+	if len(results) == 0 {
+		return nil, fmt.Errorf("no social handles found for: %s", name)
+	}
+
+	// Return first match or all matches
+	if len(results) == 1 {
+		return results[0], nil
+	}
+	return results, nil
 }

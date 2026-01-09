@@ -79,6 +79,14 @@ def pan_mobile():
 def mobile_skip_tracing():
     return render_template('mobile_skip_tracing.html')
 
+@app.route('/proxy/social/handles', methods=['POST'])
+def proxy_social_handles():
+    return proxy_generic('social/handles')
+
+@app.route('/social/handles')
+def social_handles():
+    return render_template('social_handles.html')
+
 @app.route('/admin')
 def admin_dashboard():
     # Redirect to users list as main dashboard

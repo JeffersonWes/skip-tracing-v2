@@ -166,6 +166,14 @@ class HomeScreen extends StatelessWidget {
                   color: Colors.deepPurple,
                   route: '/search/skip-tracing',
                 ),
+                _buildFeatureCard(
+                  context,
+                  icon: Icons.share,
+                  title: 'Social Handles',
+                  subtitle: 'Social media lookup',
+                  color: Colors.pink,
+                  route: '/search/social-handles',
+                ),
               ],
             ),
 

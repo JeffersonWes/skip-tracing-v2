@@ -123,6 +123,12 @@ class AppDrawer extends StatelessWidget {
                   label: 'Skip Tracing API',
                   route: '/search/skip-tracing',
                 ),
+                _buildNavItem(
+                  context,
+                  icon: Icons.share,
+                  label: 'Social Handles Lookup',
+                  route: '/search/social-handles',
+                ),
 
                 const Divider(height: 32),
 
